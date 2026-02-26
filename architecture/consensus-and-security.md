@@ -1,188 +1,206 @@
-# Consensus & Security Layer Design
+# Security Model & Settlement Architecture
+
+> **Framework**: Polygon CDK Enterprise (ZK Rollup / Validium on Ethereum)
+> **Previous version**: Custom DPoS-BFT consensus from scratch
+> **Revised**: Inherited ZK validity proof settlement via CDK Enterprise
+
+---
 
 ## Overview
 
-This document defines the consensus mechanism, validator economics, and security
-model for the Layer 1 chain. The design prioritises three properties in order:
-**security > liveness > throughput**, while targeting performance that is
-competitive with current-generation chains (10k+ TPS, sub-second finality).
+We do NOT build a custom consensus mechanism. CDK Enterprise provides a
+ZK validity proof security model that inherits Ethereum's security guarantees.
+This document covers the security properties we inherit, the security
+boundaries we must defend, and the threat model for the application layer.
 
 ---
 
-## 1. Consensus Mechanism: Delegated Proof-of-Stake with BFT Finality (DPoS-BFT)
+## 1. Security Model: Inherited from CDK Enterprise + Ethereum
 
-### Why DPoS-BFT?
+### How Settlement Works
 
-| Property | Pure PoS (Ethereum) | Nakamoto PoW | DPoS-BFT (this chain) |
-|---|---|---|---|
-| Finality | ~12 min (probabilistic → slot) | ~60 min | **< 1 second (deterministic)** |
-| TPS | ~30 (L1) | ~7 | **10,000–50,000** |
-| Energy cost | Low | Extreme | **Negligible** |
-| Validator count | ~900k | Pool-dominated | **100–200 active set** |
-| Decentralisation | High | Medium (pools) | Medium-High (delegation) |
-| Sybil resistance | Stake-weighted | Hash-power | **Stake-weighted + reputation** |
+```
+Mortgage transaction on our chain
+        │
+        ▼
+Sequencer orders and executes transactions
+        │
+        ▼
+ZK prover generates validity proof for state transition batch
+        │
+        ▼
+Validity proof posted to Ethereum L1 smart contract
+        │
+        ▼
+Ethereum L1 verifies the ZK proof (cryptographic finality)
+```
 
-### Mechanism Details
+**Key property**: It is mathematically impossible to generate a valid ZK proof
+for an invalid state transition. Unlike optimistic rollups (Arbitrum, OP Stack)
+which assume validity and allow 7-day challenge windows, ZK proofs provide
+**cryptographic certainty** that every batch of transactions was executed
+correctly.
 
-**Block Production — Rotating Leader with Pipelining**
+### What This Means for a Mortgage Chain
 
-- Active validator set of **150 validators** (top 150 by delegated stake).
-- Leader rotation every **slot (400ms)** using a deterministic VRF-based schedule.
-- Leaders propose blocks; 3 blocks can be in-flight simultaneously (pipelining)
-  to hide network latency.
-- Target block size: **2 MB**, dynamically adjustable via governance.
+| Property | Value | Why It Matters |
+|---|---|---|
+| Finality type | **Cryptographic** (ZK proof verified on Ethereum) | Mortgage state changes are provably final |
+| Reorg risk | **None** (once ZK proof is verified on L1) | No risk of mortgage status reverting |
+| Data availability | **Configurable** (Validium for MVP) | Sensitive mortgage data not on public Ethereum |
+| Settlement security | **Ethereum L1** (~$800B economic security) | Strongest settlement layer in crypto |
+| Censorship resistance | Sequencer-controlled (semi-permissioned) | Acceptable — we control who transacts |
 
-**Finality — HotStuff-derived BFT**
+### Validium Mode (Recommended for Mortgage Chain)
 
-- We use a **two-phase HotStuff variant** (similar to Aptos/Diem lineage) for
-  single-round-trip finality.
-- Finality is reached when **2/3+1 of the active validator set** sign the block.
-- Deterministic finality in **< 800ms** under normal conditions.
-- This means no reorgs, no uncle blocks, and instant confirmation for users and
-  applications.
+In Validium mode, transaction data is stored off-chain by a permissioned
+Data Availability Committee (DAC), while ZK proofs are posted to Ethereum.
 
-**Epoch Structure**
+**Why Validium for mortgages:**
+- Mortgage data (even hashed) should not be on public Ethereum calldata.
+- DAC members are institutional participants (lenders, servicers) who have
+  a business interest in data availability.
+- Significantly lower costs than posting all data to Ethereum.
+- Privacy is a feature, not a limitation, for regulated financial data.
 
-- 1 epoch = **7,200 slots (~48 minutes)**.
-- Validator set recalculated at each epoch boundary.
-- Stake snapshots taken at epoch start; delegation changes take effect next epoch.
-- Epoch rewards distributed at epoch close.
-
-### Why Not Pure Nakamoto/Longest-Chain?
-
-Probabilistic finality is a terrible UX for payments, DeFi, and bridging. Users
-and applications need to know a transaction is final, not "probably final after
-N confirmations". Deterministic BFT finality solves this.
+**DAC composition (recommended):**
+- 3-5 institutional nodes (lenders, servicers, legal firms)
+- Threshold: 2/3 majority must attest to data availability
+- Each node: 4 cores, 16 GB RAM, 200 GB SSD
 
 ---
 
-## 2. Validator Economics & Staking
+## 2. What We Do NOT Need to Build
 
-### Becoming a Validator
+| Custom L1 Component | CDK Enterprise Equivalent | Status |
+|---|---|---|
+| BFT consensus engine | ZK validity proofs + Ethereum finality | Inherited |
+| Validator set management | Sequencer + CDK aggregator | Inherited |
+| Staking / delegation | Not needed (ZK security, not stake-weighted) | N/A |
+| Slashing logic | Not needed | N/A |
+| VRF leader election | Single sequencer (us) | Inherited |
+| P2P gossip protocol | CDK networking | Inherited |
+| Light client protocol | ZK proofs are the light client proof | Inherited |
+| Block propagation | CDK node sync | Inherited |
+| Epoch management | CDK batching | Inherited |
+
+**Critical insight**: ZK rollups have a fundamentally simpler trust model than
+PoS chains. There are no validators to coordinate, no staking economics to
+balance, no slashing to implement, no nothing-at-stake problems, no long-range
+attacks. The ZK proof IS the security.
+
+---
+
+## 3. Threat Model (Application Layer — What We Must Defend)
+
+Since the infrastructure layer is inherited, our security focus is entirely on
+the application layer.
+
+### 3.1 Sequencer Risks
+
+**Single sequencer model** (CDK Enterprise default):
+
+| Threat | Impact | Mitigation |
+|---|---|---|
+| Sequencer downtime | Transactions queue, no new blocks | Redundant sequencer (hot standby) |
+| Sequencer censorship | Can refuse to include transactions | Acceptable for semi-permissioned chain (we control admission) |
+| Sequencer front-running | Can reorder transactions | Low risk — mortgage transactions aren't MEV-extractable |
+| Sequencer key compromise | Attacker controls tx ordering | HSM for sequencer keys; multi-sig rotation procedure |
+
+**Why single sequencer is acceptable for a mortgage chain:**
+
+Unlike a DeFi chain where MEV extraction is a major concern, mortgage
+transactions are not time-sensitive or extractable. The sequencer cannot forge
+transactions (ZK proofs would reject them) or steal funds (smart contract
+logic enforces). The worst case is liveness disruption, which hot standby
+mitigates.
+
+### 3.2 Smart Contract Risks
+
+| Threat | Impact | Mitigation |
+|---|---|---|
+| State machine bypass | Mortgage skips required stages | Formal verification of state transitions + audit |
+| Access control bypass | Unauthorised role performs action | CDK Enterprise RBAC + contract-level guards + tests |
+| Re-entrancy | Fund drainage | Solidity checks-effects-interactions + ReentrancyGuard |
+| Integer overflow | Incorrect calculations | Solidity 0.8+ built-in overflow checks |
+| Upgradability exploit | Malicious contract upgrade | Timelock + multi-sig for upgrades; transparent proxy |
+| Oracle manipulation | Fake property valuation | Multi-source oracle with outlier detection |
+| Document hash collision | Fake document attestation | SHA-256 + multiple attestation signers |
+
+### 3.3 ZK Circuit Risks
+
+| Threat | Impact | Mitigation |
+|---|---|---|
+| Unsound circuit | Fake KYC/affordability proof accepted | Specialist ZK audit + formal verification |
+| Trusted setup compromise (Groth16) | Anyone can forge proofs | Use PLONK/Halo2 (universal setup) or well-attended ceremony |
+| Proof replay | Reuse old proof for new application | Include nonce/mortgage-ID in circuit public inputs |
+| Information leakage | Private inputs inferable from proof | Circuit design review; use established patterns |
+
+### 3.4 Key Management
+
+| Key | Holder | Protection |
+|---|---|---|
+| Sequencer private key | Operations team | HSM (AWS CloudHSM or dedicated) |
+| Contract admin keys | Multi-sig (3-of-5) | Hardware wallets (Ledger) + timelock |
+| Deployer key | Single use | Burn after deployment; admin transferred to multi-sig |
+| Oracle relayer keys | Backend service | Rotating keys; rate-limited permissions |
+| DAC node keys | Institutional partners | Each partner manages own key security |
+
+---
+
+## 4. Regulatory Security Alignment
+
+### FCA Digital Securities Sandbox Requirements
+
+CDK Enterprise features that align with FCA expectations:
+
+| FCA Requirement | CDK Enterprise Feature |
+|---|---|
+| Audit trail | Immutable transaction log + event emission |
+| Data privacy | Validium (off-chain data) + private explorer |
+| Regulatory access | Selective disclosure for Regulator role |
+| Compliance verification | ZK proofs for KYC/AML at the protocol level |
+| Operational resilience | Redundant sequencer + Ethereum settlement |
+| Client asset segregation | Per-borrower MIT tokens with role-gated access |
+
+### Data Residency (UK GDPR / Data Protection Act 2018)
+
+- **On-chain**: Only hashes, ZK proofs, and state transitions. No PII.
+- **Off-chain (DAC)**: Transaction data stored by UK-based institutional nodes.
+- **Document storage**: IPFS pinning via UK-based service or institutional DMS.
+- **Right to erasure**: On-chain data is pseudonymous hashes; off-chain data
+  can be deleted while preserving on-chain integrity (hash remains, data gone).
+
+---
+
+## 5. Security Parameters
 
 | Parameter | Value |
 |---|---|
-| Minimum self-stake | 100,000 tokens |
-| Maximum active set | 150 validators |
-| Selection criteria | Top 150 by total delegated stake |
-| Unbonding period | 21 days |
-| Slashing (downtime) | 0.1% of stake per missed epoch |
-| Slashing (double-sign) | 5% of stake + permanent jail |
-| Commission range | 5%–20% of delegator rewards |
-
-### Delegator Model
-
-- Any token holder can delegate to a validator.
-- No minimum delegation amount (lowers barrier to entry).
-- Delegators share in rewards proportional to their stake, minus the validator's
-  commission.
-- Delegators are also subject to slashing (skin in the game), but at a reduced
-  rate (50% of the validator's penalty).
-- Liquid staking tokens (LSTs) are natively supported at the protocol level via
-  a system contract — no third-party wrapper needed.
-
-### Reward Distribution
-
-- **Base inflation**: 4% annually in year 1, declining 0.5%/year to a floor of 2%.
-- **Transaction fee split**: 50% burned, 30% to validators, 20% to protocol treasury.
-- **MEV redistribution**: Proposer-builder separation (PBS) built in from day 1.
-  MEV tips go 80% to the proposing validator, 20% to the treasury.
+| Settlement layer | Ethereum mainnet |
+| Proof system | ZK validity proofs (Groth16 or PLONK) |
+| Data availability | Validium (2/3 DAC attestation) |
+| Sequencer model | Single + hot standby |
+| Contract upgrades | Timelock (48h) + 3-of-5 multi-sig |
+| Key storage | HSM for sequencer; Ledger for admin multi-sig |
+| Encryption | TLS 1.3 for RPC; ECDSA (secp256k1) for signing |
+| Address format | Ethereum-standard (0x...) |
 
 ---
 
-## 3. Security Model
+## 6. Comparison: Old Plan vs. New Plan
 
-### Attack Vectors & Mitigations
+| Dimension | Custom DPoS-BFT (old) | CDK Enterprise ZK (new) |
+|---|---|---|
+| Security budget | $333M to attack (at $1B FDV) | **$800B+ Ethereum economic security** |
+| Finality | 800ms deterministic BFT | ZK proof finality on Ethereum (minutes, but cryptographic) |
+| Attack surface | Consensus + VM + networking + state + bridge | **Smart contracts + ZK circuits only** |
+| Audit scope | Full protocol (6+ months, $500K+) | Application layer only (~$100K-$150K) |
+| Validator coordination | 150 validators to recruit and manage | **None** (single sequencer) |
+| Staking economics | Complex tokenomics design | **Not needed** |
+| Ongoing security | Monitor validators, slashing, upgrades | Monitor sequencer + contract upgrades |
 
-**1. 33% Attack (BFT Safety Threshold)**
-
-- Attacker needs 33%+ of staked tokens to halt the chain.
-- Mitigation: Token distribution ensures no single entity controls >10% at
-  launch. Foundation stake is spread across multiple independent validators.
-- Economic cost at $1B market cap: ~$333M to acquire 33%.
-
-**2. Long-Range Attacks**
-
-- Mitigation: Weak subjectivity checkpoints published every epoch to the
-  protocol's social layer and embedded in the client.
-- New nodes sync from a recent checkpoint, not genesis.
-
-**3. Nothing-at-Stake**
-
-- Not applicable with deterministic BFT — validators cannot vote on multiple
-  forks simultaneously because there is only one canonical chain at all times.
-
-**4. Validator Collusion**
-
-- Mitigation: Validators must KYC with the foundation (optional — community
-  governance can remove this requirement post-launch).
-- Geographic and jurisdictional diversity requirements for the initial validator
-  set.
-- Monitoring infrastructure detects correlated downtime or voting patterns.
-
-**5. Smart Contract Exploits**
-
-- Native re-entrancy guard at the VM level.
-- Formal verification tooling shipped with the SDK.
-- Protocol-level rate limiting on high-value transfers (configurable per
-  contract via governance).
-
-### Network Security Parameters
-
-| Parameter | Value |
-|---|---|
-| BFT safety threshold | 2/3+1 (101 of 150) |
-| Minimum stake for safety | 33.4% of total staked |
-| Finality guarantee | Deterministic (no reorgs) |
-| Slashing enabled | Yes (day 1) |
-| Encryption | TLS 1.3 for P2P, Ed25519 for signing |
-| Address format | Bech32m (human-readable, error-detecting) |
-
----
-
-## 4. Execution Environment
-
-### Virtual Machine: WASM-based with EVM Compatibility Layer
-
-**Why WASM (WebAssembly)?**
-
-- Performance: 10–100x faster than EVM interpretation for compute-heavy tasks.
-- Language diversity: Rust, AssemblyScript, C/C++ all compile to WASM.
-- Industry standard: Backed by W3C, massive tooling ecosystem outside of crypto.
-- Future-proof: WASM is the execution target for the broader web.
-
-**EVM Compatibility**
-
-- A precompiled EVM interpreter runs inside the WASM VM.
-- Solidity/Vyper contracts can be deployed with zero modifications.
-- Existing Ethereum tooling (Hardhat, Foundry, Remix) works out of the box.
-- This captures the largest developer community while offering a superior native
-  execution path.
-
-### Parallel Execution
-
-- Transactions declare their read/write sets (similar to Sui/Aptos object model).
-- Non-conflicting transactions execute in parallel across all available CPU cores.
-- Optimistic concurrency control with rollback on conflict.
-- Target: **10,000–50,000 TPS** depending on transaction complexity.
-
-### State Model
-
-- Account-based (not UTXO) for developer familiarity.
-- State stored in a **Merkle-Patricia Trie** with pruning for old state.
-- State rent: accounts that are inactive for >1 year pay a small rent fee or are
-  archived to cold storage (reclaimable).
-
----
-
-## 5. Networking Layer
-
-- **Gossip protocol**: Structured gossip using a Kademlia-derived DHT.
-- **Block propagation**: Erasure-coded block chunks distributed in parallel
-  (similar to Ethereum's DAS research), reducing propagation time to ~200ms for
-  2 MB blocks.
-- **Mempool**: Per-validator local mempools with priority fee ordering.
-  No global mempool (reduces spam and front-running surface).
-- **Light clients**: Protocol-native light client support using BFT finality
-  proofs. A light client can verify any transaction with a single BFT quorum
-  certificate — no need to sync the full chain.
+**The attack surface reduction is the biggest security win.** A custom L1 has
+thousands of potential failure modes across consensus, networking, VM, and
+state management. CDK Enterprise reduces our attack surface to smart contracts
+and ZK circuits — well-understood, auditable, and formally verifiable.
