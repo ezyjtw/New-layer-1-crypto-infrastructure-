@@ -110,57 +110,88 @@ for institutional use cases.
 
 ---
 
-### 4. Avalanche Subnets (Evergreen)
+### 4. Avalanche L1s / Evergreen (post-Avalanche9000)
 
-**What it is**: Custom blockchains on the Avalanche network. Evergreen subnets
-are specifically designed for institutional/regulated use cases with built-in
-permissioning.
+**What it is**: Custom blockchains on Avalanche. Now called "Avalanche L1s"
+(rebranded from subnets). Avalanche9000 (December 2024) was the biggest upgrade
+in Avalanche history — 500+ L1s in development. Evergreen variant is specifically
+for institutional/regulated use cases.
+
+**Critical change**: Post-Avalanche9000, validators **no longer need to validate
+the permissionless Primary Network**. This was a blocker for regulated entities
+and is now removed. Costs also dropped dramatically.
 
 | Criterion | Rating | Details |
 |---|---|---|
-| Permissioning | **Excellent** | Evergreen subnets are purpose-built for institutional use. Native validator permissioning, allowlisted transactors, configurable privacy. Spruce testnet (institutional subnet) was the first — Fireblocks supported it. |
-| Wallet (Consumer) | **Good** | Core Wallet (Avalanche native). MetaMask works for EVM subnets. |
-| Wallet (Institutional) | **Good** | Fireblocks supports Avalanche C-chain and the Spruce subnet. Custom subnets need engagement but there's precedent. |
-| EVM Compatibility | **Excellent** | EVM subnets are fully EVM-compatible. Can also build custom VMs. |
-| ZK Proof Support | **Good** | EVM precompiles work. Custom VM could add native ZK verification. |
-| Finality | **Excellent** | Avalanche consensus gives sub-second finality (~500ms). Deterministic for subnets. |
-| Custom State Machine | **Good** | Custom VMs are supported (HyperSDK for high-performance custom VMs). Not as mature as Cosmos SDK modules but capable. |
-| Interoperability | **Good** | Avalanche Warp Messaging (AWM) for cross-subnet communication. Bridges to Ethereum. |
-| Time to Launch | **3-6 months** | More involved than OP Stack/Orbit. Validator coordination needed. |
-| Infrastructure Cost | **$3K-$8K/month** | Subnet validators need hardware. No protocol tax. |
-| Developer Ecosystem | **Medium** | ~2,000 active developers. |
+| Permissioning | **Excellent** | Evergreen: KYC/KYB-gated access via non-transferable tokens (NTTs), wallet allowlisting at chain level, permissioned validators, geofencing (jurisdictional restrictions), configurable privacy. Purpose-built for regulated finance. |
+| Wallet (Consumer) | **Good** | Core Wallet (Avalanche native). MetaMask works for EVM L1s. |
+| Wallet (Institutional) | **Good** | Fireblocks supports C-chain + Spruce subnet. Qredo partnered for Evergreen custody. Custom L1s need engagement but institutional precedent exists. |
+| EVM Compatibility | **Excellent** | EVM L1s fully EVM-compatible. Can also build custom VMs via HyperSDK. |
+| ZK Proof Support | **Good** | EVM precompiles work. Custom VM (HyperSDK) could add native ZK verification. |
+| Finality | **Excellent** | Sub-second finality (~500ms). Deterministic for L1s. |
+| Custom State Machine | **Good** | HyperSDK for high-performance custom VMs. Not as mature as Cosmos SDK modules but capable. |
+| Interoperability | **Good** | Interchain Messaging (ICM, formerly AWM) for cross-L1 communication. Bridges to Ethereum. |
+| Time to Launch | **1-2 weeks** (with Ava Labs/Zeeve) to **2-4 months** (custom build) | Faster post-Avalanche9000. |
+| Infrastructure Cost | **$560-$3K/month** for 5 validators | Dramatically cheaper post-Avalanche9000: $12-100/month subscription per validator + $100-500/month hosting. Was $50K-$100K upfront pre-upgrade. No protocol tax. |
+| Developer Ecosystem | **Medium (declining)** | Developer events -18.63%. Smaller than EVM L2 ecosystem. |
 
-**Verdict**: Evergreen subnets are the only framework explicitly designed for
-institutional/regulated use cases. Built-in permissioning, Fireblocks support
-via Spruce, and sub-second finality. The main weakness is slower time-to-market
-and a smaller developer community than EVM L2s. But for a mortgage chain
-targeting UK institutions, this is architecturally the best fit.
+**Institutional participants already on Avalanche Evergreen:**
+- T. Rowe Price, WisdomTree, Wellington Management, Cumberland
+- BlackRock (BUIDL), J.P. Morgan (Project Guardian), KKR, Citi
+
+**Verdict**: Best institutional pedigree of any framework. Evergreen's KYC/KYB
+gating, NTT-based onboarding, and geofencing are purpose-built for regulated
+finance. Post-Avalanche9000 costs are now competitive with L2 rollups. The
+weakness is a smaller and declining developer community, and ZK is not native
+(you'd deploy Solidity verifiers). But the institutional partner list is
+unmatched — if UK lenders care about who else is using the infrastructure,
+Avalanche has JP Morgan, BlackRock, and Citi.
 
 ---
 
-### 5. Polygon CDK
+### 5. Polygon CDK (including CDK Enterprise — launched 2025)
 
 **What it is**: Chain Development Kit for building ZK-powered L2s connected via
-the AggLayer. Powers Polygon zkEVM, Astar zkEVM, and others.
+the AggLayer. Powers Polygon zkEVM, Astar zkEVM, Libre (institutional), and
+190+ dApps. Now a multistack toolkit (cdk-erigon for ZK-native, cdk-opgeth for
+OP Stack compatibility). $420M combined TVL added in Q1 2025.
+
+**Critical 2025 update: CDK Enterprise** — a purpose-built variant for regulated
+financial institutions. This changes the calculus significantly.
 
 | Criterion | Rating | Details |
 |---|---|---|
-| Permissioning | **Moderate** | Validium mode allows permissioned data availability. Transaction-level permissioning via smart contracts. |
-| Wallet (Consumer) | **Excellent** | Full EVM wallet support. |
-| Wallet (Institutional) | **Moderate** | Fireblocks supports Polygon but custom CDK chains need direct engagement. Community posts show people struggling with this. |
+| Permissioning | **Excellent (CDK Enterprise)** | Built-in **role-based access control**, identity/KYC tooling, permissioned transaction access, private block explorers, confidential settlement with **selective disclosure for auditors and regulators**. Direct upgrade path from Hyperledger Besu. |
+| Wallet (Consumer) | **Excellent** | Full EVM wallet support. MetaMask, WalletConnect, all EVM wallets. |
+| Wallet (Institutional) | **Good** | Fireblocks supports Polygon PoS natively. Custom CDK chains need CSM engagement. Institutional MATIC holdings on custodial platforms rose 19% YoY. |
 | EVM Compatibility | **Excellent** | zkEVM — full EVM compatibility with ZK proofs built in. |
-| ZK Proof Support | **Excellent** | ZK is the core architecture. ZK proofs for state validity are built in. Could potentially be extended for application-level ZK (KYC/compliance proofs). |
-| Finality | **Good** | ZK proofs provide cryptographic finality once verified on L1. Faster than optimistic rollups. |
-| Custom State Machine | **Poor** | Smart contracts only. No custom protocol modules. |
-| Interoperability | **Good** | AggLayer for cross-chain liquidity. Bridge to Ethereum. |
-| Time to Launch | **1-3 months** | CDK tooling is improving but ZK infrastructure is complex. |
-| Infrastructure Cost | **$5K-$15K/month** | ZK proving costs are higher than optimistic rollups. Prover infrastructure is expensive. |
-| Developer Ecosystem | **Large** | EVM developers + ZK specialists. |
+| ZK Proof Support | **Excellent (ZK-native)** | ZK proofs are **integral to settlement**, not a bolt-on. ZK validity proofs verify every state transition — mathematically impossible to generate a proof for an invalid transition. No separate ZK verification infrastructure needed. |
+| Finality | **Good** | ZK proofs provide cryptographic finality once verified on L1. No 7-day withdrawal delay (unlike optimistic rollups). |
+| Custom State Machine | **Moderate** | Smart contracts for application logic. CDK Enterprise adds protocol-level RBAC and compliance modules. |
+| Interoperability | **Good** | AggLayer for cross-chain liquidity and settlement. Bridge to Ethereum. |
+| Time to Launch | **2-6 weeks** (via Zeeve RaaS) to **2-4 months** (DIY) | Faster than previously assessed due to RaaS maturation. |
+| Infrastructure Cost | **$3K-$8K/month** + ZK prover costs | RaaS pricing similar to OP Stack/Orbit. ZK prover is an additional variable cost. Validium mode significantly cheaper than full rollup. |
+| Developer Ecosystem | **Large** | ~6,400 Polygon developers + full Ethereum/Solidity pool. |
 
-**Verdict**: The ZK-native architecture is very appealing for a mortgage chain
-that needs privacy-preserving compliance. But ZK proving costs are high, the
-custom state machine story is weak, and Fireblocks support for custom CDK chains
-is unproven. Interesting for Phase 2 migration but risky for MVP.
+**CDK Enterprise features directly relevant to mortgage chain:**
+- Role-based access control at the protocol level (not just smart contracts)
+- Identity and KYC tooling built in
+- Private block explorers (sensitive mortgage data not publicly browsable)
+- Confidential settlement for regulated financial flows
+- Selective disclosure for auditors/regulators (FCA read-only access)
+- Custom native token for transaction fees
+- Direct migration path from Hyperledger Besu
+
+**Production deployments:**
+- **Libre**: Institutional alternative assets (validates the regulated finance use case)
+- Immutable zkEVM (gaming), OKX X Layer, Astar zkEVM, Gnosis Pay, Palm Network
+
+**Verdict**: CDK Enterprise fundamentally changes the assessment. It offers
+ZK-native compliance proofs (your ZK requirement becomes Phase 1, not Phase 2),
+built-in RBAC and compliance tooling, full EVM wallet compatibility, and the
+largest developer hiring pool. The main risks are ZK prover infrastructure costs
+and the relative newness of CDK Enterprise for financial services specifically
+(vs. Cosmos SDK's multi-year track record via Provenance).
 
 ---
 
@@ -215,17 +246,17 @@ relevant RWA project on Polkadot) left for EVM. This is not the right bet.
 
 ---
 
-## Head-to-Head Comparison Matrix
+## Head-to-Head Comparison Matrix (Revised with 2025 Research)
 
-| Criterion | Cosmos SDK | OP Stack | Arb Orbit | Avax Subnets | Polygon CDK | Besu | Substrate |
+| Criterion | Cosmos SDK | OP Stack | Arb Orbit | Avax Evergreen | Polygon CDK Ent. | Besu | Substrate |
 |---|---|---|---|---|---|---|---|
-| **Permissioning** | A | D | C+ | A | B | A+ | B+ |
+| **Permissioning** | A | D | C+ | A+ | **A+** | A+ | B+ |
 | **Consumer Wallet** | D | A+ | A+ | B+ | A+ | C | D |
-| **Institutional Custody** | B+ | A | B+ | B+ | B | C | D |
+| **Institutional Custody** | B+ | A | B+ | B+ | B+ | C | D |
 | **EVM Compat** | C | A+ | A+ | A | A+ | A+ | C+ |
-| **ZK Support** | C | B | B | B | A+ | B | C |
-| **Finality** | A | C | C | A | B+ | A | B+ |
-| **Custom State Machine** | A+ | D | C+ | B | D | D | A |
+| **ZK Support** | C | B | B | B | **A++ (native)** | B | C |
+| **Finality** | A | C | C | A+ | B+ | A | B+ |
+| **Custom State Machine** | A+ | D | C+ | B | C+ | D | A |
 | **Interop** | B+ | A | B+ | B+ | B+ | D | B |
 | **Time to Market** | C | A+ | A+ | C+ | B | B | D |
 | **Infra Cost** | B+ | C+ | C | B | C | B+ | D |
@@ -234,94 +265,153 @@ relevant RWA project on Polkadot) left for EVM. This is not the right bet.
 
 ---
 
-## Recommendation: Two-Phase Approach
+## Revised Recommendation (Updated with 2025-2026 Research)
 
-### Phase 1 MVP: Arbitrum Orbit with AnyTrust (Recommended)
+The initial recommendation was Arbitrum Orbit. Deep research surfaced
+**Polygon CDK Enterprise** (launched 2025), which changes the calculus.
+Here are the three viable paths, ranked.
 
-**Why Orbit over the others for your MVP?**
+---
 
-1. **Best wallet experience in crypto.** MetaMask, WalletConnect, Coinbase Wallet,
-   Rainbow — all work out of the box. Borrowers add your chain to MetaMask in one
-   click. This is non-negotiable for user adoption.
+### Option 1 (Recommended): Polygon CDK Enterprise
 
-2. **EVM = largest developer pool.** 16K+ Solidity developers. Every smart
-   contract auditor knows EVM. You can hire anywhere.
+**Why CDK Enterprise wins for a mortgage chain:**
 
-3. **AnyTrust gives you semi-permissioning.** The Data Availability Committee is
-   a permissioned set of institutional participants (lenders, servicers). This
-   gives you institutional-grade control over data availability while keeping
-   the execution layer open for borrowers.
+1. **ZK-native from day 1.** ZK proofs are integral to settlement — every state
+   transition is mathematically verified. Your ZK compliance requirement (KYC,
+   affordability, sanctions) becomes a Phase 1 feature, not Phase 2. You don't
+   need to bolt on separate ZK verification infrastructure.
 
-4. **Stylus (WASM/Rust) for complex mortgage logic.** Your Mortgage Instrument
-   Token state machine can be written in Rust via Stylus, giving you
-   near-protocol-level performance and safety while staying on an EVM chain.
-   This is a major differentiator vs. OP Stack (Solidity-only).
+2. **Built-in RBAC and compliance tooling.** CDK Enterprise ships with
+   role-based access control, identity/KYC tooling, private block explorers,
+   confidential settlement, and selective disclosure for auditors/regulators.
+   These are exactly what the FCA sandbox requires.
 
-5. **Fireblocks path is clear.** Arbitrum One is supported. Custom Orbit chains
-   need Fireblocks engagement, but the EVM foundation means it's a known
-   process — provide chain ID + RPC URL + gas token info.
+3. **EVM = best wallet story.** MetaMask, WalletConnect, Coinbase Wallet,
+   Ledger, Trezor — all work out of the box. Same as Orbit but with better
+   compliance infrastructure underneath.
 
-6. **Fastest time to market.** RaaS providers (Conduit, Caldera, Gelato) can
-   deploy an Orbit chain in days. Self-hosted takes 1-2 months.
+4. **No 7-day withdrawal delay.** ZK proofs provide cryptographic finality once
+   verified on L1. Unlike Arbitrum Orbit (optimistic, 7-day challenge window
+   for exits), CDK has faster finality for Ethereum settlement.
 
-7. **Robinhood precedent.** Robinhood is building a tokenised assets chain on
-   Arbitrum Orbit. This validates the framework for regulated financial products
-   and creates a narrative parallel for your pitch.
+5. **Largest developer pool.** ~6,400 Polygon devs + full Ethereum/Solidity
+   ecosystem. Every auditor knows EVM.
 
-**The downsides (and why they're acceptable for MVP):**
+6. **Direct upgrade path from Hyperledger Besu.** If institutional partners
+   already run Besu infrastructure (many UK banks do), they can migrate.
 
-- **10% profit share** — Acceptable for MVP. Revenue will be minimal early on.
-  Migrate to sovereign chain when this becomes material.
-- **BSL license** — More restrictive than MIT, but functional for your use case.
-- **No protocol-level permissioning** — Build RBAC in Solidity/Rust (Stylus).
-  Less ideal than protocol-level, but faster to ship and auditable.
-- **Optimistic finality** — Soft finality from your sequencer is instant. Hard
-  finality (7-day challenge window) only matters for exits to Ethereum, which
-  are rare for mortgage operations.
+7. **Agglayer for interoperability.** Cross-chain liquidity without sacrificing
+   privacy.
+
+8. **Libre precedent.** Institutional alternative assets chain built on CDK
+   Enterprise — validates the regulated finance use case.
+
+**Downsides:**
+
+- **ZK prover costs.** ZK proof generation requires significant compute. This
+  adds $1K-$5K/month vs. optimistic rollups. Validium mode reduces this.
+- **CDK Enterprise is new (2025).** Less battle-tested than Cosmos SDK for
+  financial services. Fewer years of production data.
+- **No Stylus equivalent.** Mortgage logic must be Solidity, not Rust. Solidity
+  is fine for most logic but Rust would be safer for complex state machines.
 
 **Infrastructure setup:**
 
 | Component | Provider | Cost |
 |---|---|---|
-| Orbit chain (RaaS) | Conduit or self-hosted | $3K-$5K/month |
-| Data availability | AnyTrust DAC (permissioned committee) | Minimal (committee members host) |
-| Sequencer | Self-hosted (you control tx ordering) | Included in infra |
-| Bridge to Ethereum | Built into Orbit | Included |
-| Block explorer | Blockscout (open source) | $200-$500/month |
-| RPC nodes | Alchemy or self-hosted | $500-$2K/month |
-| **Total** | | **$4K-$8K/month** |
+| CDK chain (RaaS) | Zeeve or self-hosted | $3K-$5K/month |
+| ZK prover | Shared or dedicated | $1K-$5K/month |
+| Data availability | Validium (permissioned DAC) or Ethereum | Minimal-$2K/month |
+| Bridge to Ethereum | Built into CDK | Included |
+| Block explorer | Private (CDK Enterprise feature) | Included |
+| RPC nodes | Self-hosted or Alchemy | $500-$2K/month |
+| **Total** | | **$5K-$14K/month** |
 
-### Phase 2 Migration: Avalanche Evergreen Subnet or Sovereign L1
+---
 
-Once the MVP proves traction (£100M+ in mortgage state on-chain, 3+ lender
-partners), migrate to a sovereign chain:
+### Option 2 (Strong Alternative): Avalanche Evergreen L1
 
-**Option A: Avalanche Evergreen Subnet**
-- Purpose-built institutional permissioning.
-- Sub-second deterministic finality (no more optimistic rollup trade-offs).
-- No protocol tax.
-- Fireblocks support via Spruce precedent.
-- HyperSDK for custom VM if needed.
-- Interop via AWM to other Avalanche chains and Ethereum via Warp.
+**Why Evergreen is compelling:**
 
-**Option B: Cosmos SDK Appchain**
-- Maximum control over protocol-level modules.
-- Custom mortgage state machine as native chain logic (not smart contracts).
-- Figure/Provenance validates this for mortgages.
-- IBC for cross-chain interoperability.
-- No protocol tax, fully sovereign.
+1. **Best institutional pedigree in crypto.** T. Rowe Price, WisdomTree,
+   Wellington, BlackRock, J.P. Morgan, KKR, Citi. If your pitch to UK lenders
+   includes "the same infrastructure JP Morgan and BlackRock use," that matters.
 
-**Option C: Sovereign L1** (the original vision)
-- Full control, custom consensus, custom VM.
-- Highest cost and longest timeline.
-- Only justified if the chain reaches $1B+ in on-chain mortgage state.
+2. **Purpose-built institutional permissioning.** KYC/KYB-gated access via
+   NTTs, wallet allowlisting at chain level, geofencing, permissioned
+   validators. No other framework matches this for regulated finance.
 
-**Recommended Phase 2 target: Avalanche Evergreen Subnet.**
+3. **Post-Avalanche9000 economics.** Costs dropped from $50K-$100K upfront to
+   $560-$3K/month for 5 validators. No protocol tax. Validators no longer need
+   to validate the permissionless Primary Network (was a regulatory blocker).
 
-It gives you the institutional permissioning that Orbit lacks, deterministic
-finality, no protocol tax, and a faster path than building a custom L1 from
-scratch. The Cosmos SDK option is strong too (Figure precedent), but the wallet
-UX gap (no MetaMask) is a real problem for borrowers.
+4. **Sub-500ms deterministic finality.** No reorgs, no challenge windows.
+   Instant confirmation for mortgage state transitions.
+
+5. **EVM + MetaMask.** Same wallet story as CDK and Orbit.
+
+**Downsides:**
+
+- **ZK is not native.** You'd deploy Solidity ZK verifiers. Works but it's
+  a bolt-on, not integral.
+- **Developer ecosystem is declining** (-18.63% in events). Harder to hire.
+- **Smaller DeFi/liquidity ecosystem** than Ethereum L2s. Less relevant for
+  mortgage chain but matters for future tokenised claims/securitisation.
+
+**Infrastructure setup:**
+
+| Component | Provider | Cost |
+|---|---|---|
+| L1 validators (5) | Self-hosted or Zeeve | $560-$3K/month |
+| Subscription (AVAX) | On-chain | $60-$500/month |
+| Block explorer | Blockscout | $200-$500/month |
+| RPC nodes | Self-hosted | $500-$1K/month |
+| **Total** | | **$1.3K-$5K/month** |
+
+---
+
+### Option 3 (Fastest to Market): Arbitrum Orbit + AnyTrust
+
+**Still a valid MVP path if speed is the priority.**
+
+1. **2-4 weeks to mainnet** via Conduit/Caldera. Fastest of all options.
+2. **Stylus (Rust)** for mortgage state machine — safer than Solidity.
+3. **AnyTrust** for semi-permissioned DA committee.
+4. **Robinhood precedent** for regulated financial products.
+
+**Downsides vs. CDK Enterprise:**
+- No built-in RBAC (must build in smart contracts).
+- No ZK-native (optimistic rollup, 7-day withdrawal delay).
+- 10% profit share + BSL license.
+- No private block explorer.
+
+**Best for:** Launching a minimal testnet/pilot with one lender partner in
+4-6 weeks while evaluating CDK Enterprise or Evergreen for production.
+
+---
+
+### What I Would NOT Recommend
+
+- **Cosmos SDK**: Figure is diversifying to Solana (launched RWA consortium
+  Dec 2025). Provenance dev activity is declining. No MetaMask = bad borrower
+  UX. Strong architecture but wrong trajectory.
+- **OP Stack**: No permissioning. Base departing for proprietary codebase
+  (Feb 2026) raises ecosystem stability questions.
+- **Hyperledger Besu**: No interoperability, no token economics, isolated.
+  Fine for an internal consortium pilot but not for a production chain.
+- **Substrate/Polkadot**: Declining ecosystem. Centrifuge left. Wrong bet.
+
+---
+
+### Decision Framework
+
+| If you prioritise... | Choose... |
+|---|---|
+| ZK compliance from day 1 + RBAC | **Polygon CDK Enterprise** |
+| Institutional name-dropping + permissioning | **Avalanche Evergreen** |
+| Speed to first pilot (4-6 weeks) | **Arbitrum Orbit** |
+| Maximum protocol control + sovereignty | Cosmos SDK (with trade-offs) |
 
 ---
 
@@ -420,14 +510,20 @@ If the chain migrates to Cosmos SDK or Avalanche HyperSDK in Phase 2:
 
 ---
 
-## Cost Comparison Summary
+## Cost Comparison Summary (Revised)
 
 | Framework | Monthly Infra | Protocol Tax | Time to MVP | 3-Year Total Cost |
 |---|---|---|---|---|
+| **Polygon CDK Enterprise** | $5K-$14K | None | 2-6 weeks (RaaS) / 2-4 months (DIY) | $180K-$504K |
+| **Avalanche Evergreen** | $1.3K-$5K | None | 1-2 weeks (Zeeve) / 2-4 months (DIY) | $47K-$180K |
 | **Arbitrum Orbit** | $4K-$8K | 10% profit | 2-4 weeks | $144K-$288K + 10% profits |
 | **OP Stack** | $3K-$5K | 2.5% rev or 15% profit | 2-4 weeks | $108K-$180K + 2.5-15% |
-| **Avalanche Subnet** | $3K-$8K | None | 3-6 months | $108K-$288K |
-| **Cosmos SDK** | $2K-$5K | None | 6-9 months | $72K-$180K |
-| **Polygon CDK** | $5K-$15K | None | 1-3 months | $180K-$540K |
-| **Hyperledger Besu** | $2K-$5K | None | 2-4 months | $72K-$180K |
-| **Substrate** | $10K-$30K | Coretime | 6-12 months | $360K-$1.08M |
+| **Cosmos SDK** | $5K-$15K | None | 1 week (Saga) / 3-6 months (custom) | $180K-$540K |
+| **Hyperledger Besu** | $1K-$5K | None | 1-4 weeks | $36K-$180K |
+| **Substrate** | Variable | Coretime | 3-6 months | $360K+ |
+
+**Key cost insight**: Avalanche Evergreen is now the cheapest option post-
+Avalanche9000 ($47K-$180K over 3 years). Polygon CDK Enterprise is more
+expensive due to ZK prover costs but includes compliance tooling you'd
+otherwise need to build or buy separately (RBAC, KYC, private explorer).
+Arbitrum Orbit's 10% profit share becomes material at scale.
