@@ -333,31 +333,90 @@ UX gap (no MetaMask) is a real problem for borrowers.
 |---|---|---|
 | Consumer (browser) | MetaMask | Works immediately (EVM) |
 | Consumer (mobile) | Rainbow, Coinbase Wallet | Works immediately |
-| Consumer (onboarding) | WalletConnect + fiat on-ramp (Moonpay/Transak) | Integration needed |
-| Institutional | Fireblocks | Contact CSM to add Orbit chain |
-| Hardware | Ledger, Trezor | Works via MetaMask integration |
+| Consumer (onboarding) | WalletConnect v2 + fiat on-ramp (Moonpay/Transak) | Integration needed |
+| Institutional | Fireblocks | Contact CSM to add Orbit chain (provide chain ID + RPC + gas token) |
+| Institutional (alt) | BitGo | Arbitrum One native; Orbit via EVM Keyring architecture |
+| Hardware | Ledger, Trezor | Works via MetaMask (same Ethereum derivation path) |
+
+### Institutional Custody: Platform-by-Platform Detail
+
+| Provider | Signing Scheme | Orbit Support | Key Recovery | Open-Source Recovery Tool |
+|---|---|---|---|---|
+| **Fireblocks** | 3/3 MPC-CMP | Arbitrum One native; custom Orbit via CSM request | Social recovery + break-the-glass tool. Key shares backed up to Microsoft/IBM cloud. Device change requires video ID verification. | YES ([fireblocks-key-recovery-tool](https://github.com/nicovlabs/fireblocks-key-recovery-tool)) |
+| **BitGo** | 2/3 multisig/MPC | Arbitrum One native; custom EVM chains via `AbstractEthLikeNewCoins` SDK architecture | Self-service wallet recovery guide. Requires backup of public key, BitGo public key, and wallet password. Offline vault disaster recovery. | YES ([wallet-recovery-wizard](https://github.com/BitGo/wallet-recovery-wizard)) |
+| **Copper** | 2/3 MPC | Arbitrum listed; custom chains via account management (case-by-case) | Third shard held by trusted third party. **No publicly documented recovery process** — concern for mortgage chain. | NO |
+| **Cobo** | Configurable M-of-N (2/2, 2/3, 3/3) | EVM chains via MPC WaaS | Hard Key Recovery via open-source kit. Recovery Group (2/3) can reconstruct MPC root key without Cobo. | YES ([cobo-mpc-recovery-kits](https://github.com/CoboCustody/cobo-mpc-recovery-kits)) |
+| **Anchorage** | MPC + hardware enclaves + HSM | By request (OCC-chartered bank) | Federally chartered — fiduciary duty. Specific mechanisms not public. | NO (by design — they are the custodian) |
+
+**Recommendation**: Fireblocks as primary (best Cosmos + EVM coverage, open-source
+recovery, Spruce/Provenance precedent for institutional chains). BitGo as
+secondary (strongest EVM tooling, EVM Keyring for multi-chain unification,
+open-source recovery). Avoid Copper for mortgage use — no documented key recovery.
+
+### Account Abstraction (ERC-4337) — Critical for Mortgage Workflows
+
+ERC-4337 smart wallets enable features that map directly to mortgage operations:
+
+| Feature | Mortgage Application |
+|---|---|
+| **Multi-sig approval** | Lender + solicitor + borrower must jointly approve state transitions |
+| **Sponsored gas (Paymaster)** | Institutions pay gas; borrowers never need to hold the native token |
+| **Session keys** | Servicer gets time-limited permission to process payments only |
+| **Batched transactions** | Approve and execute multiple mortgage steps in a single tx |
+| **Social/guardian recovery** | Lender + solicitor can jointly recover a borrower's account |
+
+ERC-4337 is fully supported on Arbitrum Orbit. Infrastructure providers:
+Alchemy Account Kit, Biconomy, Pimlico, ZeroDev, and Safe all deploy on
+Arbitrum. 40M+ smart accounts deployed across EVM chains.
+
+Additionally, **EIP-7702** (shipped with Ethereum Pectra, May 2025) allows
+existing EOA wallets to temporarily execute smart contract code — meaning
+existing accounts can gain AA features without deploying new wallets. This
+is important for migration scenarios.
 
 ### Key Recovery (Critical for Mortgage Chain)
 
 Losing keys on a mortgage chain is catastrophic — you can't lose property
-records. Solutions:
+records. The design uses four layers of defence:
 
-1. **Smart contract wallets with social recovery** (ERC-4337 account
-   abstraction): Borrowers set guardians (e.g., their solicitor + lender).
-   If keys are lost, guardians can recover the account. This works on any
-   EVM chain including Orbit.
+**Layer 1: Smart Contract Wallets with Social Recovery (ERC-4337)**
+- Borrowers deploy ERC-4337 smart wallets (via Safe, ZeroDev, or custom).
+- Guardians are set: the borrower's **lender + solicitor** can jointly recover.
+- This maps to existing mortgage trust relationships — no new parties needed.
+- Works on any EVM chain including Orbit.
 
-2. **Institutional custody for all regulated participants**: Lenders,
-   servicers, and solicitors use Fireblocks or equivalent. No individual
-   key management.
+**Layer 2: Institutional Custody for Regulated Participants**
+- Lenders, servicers, and solicitors use Fireblocks or BitGo.
+- Both have open-source disaster recovery tools.
+- Fireblocks: 3/3 MPC with break-the-glass recovery.
+- BitGo: 2/3 with self-service wallet recovery guide.
+- No individual key management — custody is organisational.
 
-3. **Protocol-level recovery mechanism**: A governance-controlled "key recovery"
-   function for mortgage-linked accounts, requiring multi-party authorisation
-   (e.g., lender + solicitor + borrower's verified identity).
+**Layer 3: Protocol-Level Recovery (Governance-Controlled)**
+- A smart contract "Mortgage Account Recovery" function requiring multi-party
+  authorisation: 3-of-5 signers (lender + solicitor + chain governance + verified
+  identity + time delay).
+- Time delay (e.g., 7 days) prevents abuse — all parties are notified.
+- This is the last-resort on-chain mechanism.
 
-4. **Backup to off-chain legal records**: Every on-chain mortgage state transition
-   is mirrored in traditional legal documentation. The chain is the primary
-   source of truth, but legal contracts serve as the fallback.
+**Layer 4: Off-Chain Legal Fallback**
+- Every on-chain mortgage state transition is mirrored in traditional legal
+  documentation.
+- The chain is the primary source of truth, but legal contracts serve as
+  fallback for catastrophic scenarios.
+- A governance vote can reconstitute on-chain state from legal records if all
+  other recovery mechanisms fail.
+
+### Phase 2 Key Recovery Upgrade (Cosmos SDK / Avalanche Custom VM)
+
+If the chain migrates to Cosmos SDK or Avalanche HyperSDK in Phase 2:
+- **Cosmos SDK `x/accounts` module** enables protocol-level account abstraction
+  and recovery logic — architecturally superior to ERC-4337 (protocol-level vs.
+  smart contract-level).
+- **Avalanche HyperSDK** allows custom VM-level recovery enforcement by the
+  permissioned validator set.
+- Either option lets you build "mortgage account recovery" as a native chain
+  feature rather than a smart contract.
 
 ---
 
